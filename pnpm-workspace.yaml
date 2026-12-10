@@ -47,7 +47,7 @@ catalog:
   "@vitejs/plugin-react": 5.0.1
   react: 19.2.3
   react-dom: 19.2.3
-  vite: 8.0.16
+  vite: 8.1.6
 
 minimumReleaseAgeExclude:
   - '@expo/cli@56.1.21'

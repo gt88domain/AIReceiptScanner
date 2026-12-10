@@ -115,7 +115,7 @@
     "typescript": "^5.9.3",
     "vite": "catalog:",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^4.1.10",
+    "vitest": "4.1.12",
     "wrangler": "^4.113.0"
   }
 }
