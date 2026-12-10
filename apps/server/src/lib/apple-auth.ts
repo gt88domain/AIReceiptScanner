@@ -1,14 +1,6 @@
 import { env } from "cloudflare:workers";
+import type { AppleProfile } from "better-auth/social-providers";
 import { createRemoteJWKSet, decodeJwt, decodeProtectedHeader, jwtVerify } from "jose";
-
-type AppleIdTokenPayload = {
-  email?: string;
-  email_verified?: boolean | "true" | "false";
-  name?: string;
-  nonce?: string;
-  picture?: string;
-  sub: string;
-};
 
 type AppleIdentityTokenUser = {
   email?: string;
@@ -21,10 +13,7 @@ type AppleIdentityTokenUser = {
 const appleRemoteJwks = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys"));
 const APPLE_ID_TOKEN_ALGORITHM = "RS256";
 
-function buildAppleUserName(
-  user: AppleIdentityTokenUser | undefined,
-  profile: AppleIdTokenPayload,
-) {
+function buildAppleUserName(user: AppleIdentityTokenUser | undefined, profile: AppleProfile) {
   const firstName = user?.name?.firstName?.trim();
   const lastName = user?.name?.lastName?.trim();
 
@@ -35,7 +24,7 @@ function buildAppleUserName(
   return profile.name || "";
 }
 
-function getAppleEmailVerified(emailVerified: AppleIdTokenPayload["email_verified"]) {
+function getAppleEmailVerified(emailVerified: boolean | "true" | "false") {
   return typeof emailVerified === "boolean" ? emailVerified : emailVerified === "true";
 }
 
@@ -74,7 +63,7 @@ export async function getAppleUserInfoFromIdentityToken(token: {
     return null;
   }
 
-  const profile = decodeJwt<AppleIdTokenPayload>(token.idToken);
+  const profile = decodeJwt<AppleProfile>(token.idToken);
   if (!profile?.sub) {
     return null;
   }
@@ -91,7 +80,6 @@ export async function getAppleUserInfoFromIdentityToken(token: {
     user: {
       email,
       emailVerified: getAppleEmailVerified(profile.email_verified),
-      id: profile.sub,
       image: profile.picture,
       name: buildAppleUserName(token.user, profile),
     },

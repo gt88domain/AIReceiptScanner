@@ -4,9 +4,10 @@ import { resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const packagePaths = {
   server: "apps/server/package.json",
+  web: "apps/web/package.json",
   mobile: "optional/mobile/package.json",
 };
-const expectedVersion = "1.6.26";
+const expectedVersion = "1.7.29";
 
 const packages = Object.fromEntries(
   await Promise.all(
@@ -19,6 +20,7 @@ const packages = Object.fromEntries(
 
 const versions = {
   "apps/server better-auth": packages.server.dependencies["better-auth"],
+  "apps/web better-auth": packages.web.dependencies["better-auth"],
   "optional/mobile better-auth": packages.mobile.dependencies["better-auth"],
   "optional/mobile @better-auth/expo": packages.mobile.dependencies["@better-auth/expo"],
 };
