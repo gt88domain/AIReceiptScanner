@@ -19,6 +19,7 @@ import type {
 } from "@/features/receipts/types";
 import { deleteDraftImage } from "@/modules/receipt-vision";
 import {
+  ReceiptSyncConflictError,
   syncVerifiedReceiptDraft,
   UnsupportedReceiptCurrencyError,
 } from "@/features/receipts/receipt-sync";
@@ -169,11 +170,13 @@ export default function ReceiptVerifyScreen() {
         await syncVerifiedReceiptDraft(verified);
         router.replace("/(tabs)/(home)");
       } catch (cause) {
-        setError(
-          cause instanceof UnsupportedReceiptCurrencyError
-            ? t("receiptVerify.unsupportedCurrency")
-            : t("receiptVerify.syncError"),
-        );
+        if (cause instanceof UnsupportedReceiptCurrencyError) {
+          setError(t("receiptVerify.unsupportedCurrency"));
+        } else if (cause instanceof ReceiptSyncConflictError) {
+          setError(t("receiptVerify.syncConflict"));
+        } else {
+          setError(t("receiptVerify.syncError"));
+        }
       }
     } catch {
       setError(t("receiptVerify.draftSaveError"));

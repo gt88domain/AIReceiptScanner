@@ -6,6 +6,7 @@ import {
   createReceipt,
   deleteReceipt,
   getReceipt,
+  getReceiptByCaptureId,
   listReceipts,
   ReceiptIdempotencyConflictError,
   ReceiptVersionConflictError,
@@ -27,6 +28,7 @@ const dateSchema = z
     );
   }, "Invalid purchase date");
 
+const captureIdSchema = z.string().trim().min(8).max(128);
 const merchantNameSchema = z.string().trim().min(1).max(200);
 const purchaseTimeSchema = z.string().regex(/^\d{2}:\d{2}(?::\d{2})?$/);
 const currencySchema = z
@@ -63,7 +65,7 @@ const receiptSchema = z.object({
 });
 
 const createReceiptInputSchema = z.object({
-  captureId: z.string().trim().min(8).max(128),
+  captureId: captureIdSchema,
   merchantName: merchantNameSchema,
   purchaseDate: dateSchema,
   purchaseTime: purchaseTimeSchema.nullable().default(null),
@@ -143,11 +145,14 @@ export const receiptsRouter = {
     }),
 
   get: protectedProcedure
-    .input(z.object({ id: z.string() }))
+    .input(z.union([z.object({ id: z.string() }), z.object({ captureId: captureIdSchema })]))
     .output(receiptSchema)
     .handler(async ({ context, input }) => {
       const user = await requireUser(context);
-      const record = await getReceipt(context.db, user.id, input.id);
+      const record =
+        "id" in input
+          ? await getReceipt(context.db, user.id, input.id)
+          : await getReceiptByCaptureId(context.db, user.id, input.captureId);
       if (!record) throw new ORPCError("NOT_FOUND");
       return record;
     }),

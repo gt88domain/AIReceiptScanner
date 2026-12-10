@@ -4,6 +4,7 @@ import {
   createReceiptIfAbsent,
   deleteOwnedReceipt,
   findOwnedReceipt,
+  findOwnedReceiptByCaptureId,
   listOwnedReceipts,
   updateOwnedReceipt,
   type CreateReceiptRecordInput,
@@ -58,6 +59,10 @@ export async function createReceipt(db: Database, input: CreateReceiptRecordInpu
 
 export function getReceipt(db: Database, ownerId: string, id: string) {
   return findOwnedReceipt(db, ownerId, id);
+}
+
+export function getReceiptByCaptureId(db: Database, ownerId: string, captureId: string) {
+  return findOwnedReceiptByCaptureId(db, ownerId, captureId);
 }
 
 export async function listReceipts(

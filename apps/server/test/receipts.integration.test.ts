@@ -32,7 +32,7 @@ type ReceiptsClient = {
     extractionDurationMs?: number | null;
     engineVersion?: string | null;
   }): Promise<ReceiptRecord>;
-  get(input: { id: string }): Promise<ReceiptRecord>;
+  get(input: { id: string } | { captureId: string }): Promise<ReceiptRecord>;
   list(input: { page?: number; perPage?: number }): Promise<{
     data: ReceiptRecord[];
     total: number;
@@ -116,6 +116,15 @@ describe("receipts", () => {
     await expect(
       owner.create({ ...receiptInput(captureId), totalMinor: 9999 }),
     ).rejects.toMatchObject({ code: "CONFLICT", status: 409 });
+
+    await expect(owner.get({ captureId })).resolves.toMatchObject({
+      id: created.id,
+      totalMinor: 1080,
+    });
+    await expect(stranger.get({ captureId })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      status: 404,
+    });
 
     await expect(stranger.get({ id: created.id })).rejects.toMatchObject({
       code: "NOT_FOUND",

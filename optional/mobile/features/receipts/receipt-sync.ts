@@ -27,6 +27,17 @@ export class UnsupportedReceiptCurrencyError extends Error {
   }
 }
 
+export class ReceiptSyncConflictError extends Error {
+  constructor() {
+    super("The account receipt has a newer version");
+    this.name = "ReceiptSyncConflictError";
+  }
+}
+
+function isReceiptConflict(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "CONFLICT";
+}
+
 function amountToSafeNumber(value: string, currency: string, required: boolean) {
   if (!value) {
     if (required) throw new Error("A required receipt amount is missing");
@@ -53,11 +64,9 @@ export async function syncVerifiedReceiptDraft(draft: ReceiptDraft) {
     throw new UnsupportedReceiptCurrencyError(currency);
   }
 
-  const record = await client.receipts.create({
-    captureId: draft.captureId,
+  const changes = {
     merchantName: draft.fields.merchant,
     purchaseDate: draft.fields.purchaseDate,
-    purchaseTime: null,
     currency,
     subtotalMinor: amountToSafeNumber(draft.fields.subtotal, currency, false),
     taxMinor: amountToSafeNumber(draft.fields.tax, currency, false),
@@ -65,11 +74,30 @@ export async function syncVerifiedReceiptDraft(draft: ReceiptDraft) {
     totalMinor: amountToSafeNumber(draft.fields.total, currency, true) as number,
     paymentMethod: draft.fields.paymentMethod || null,
     paymentLast4: draft.fields.paymentLast4 || null,
-    category: null,
+  };
+  const record = await client.receipts.create({
+    ...changes,
+    captureId: draft.captureId,
     extractionSource: "apple-vision",
     localQuality: draft.parse.quality,
     extractionDurationMs: draft.ocr.durationMs,
     engineVersion: draft.ocr.engineVersion,
+  }).catch(async (error: unknown) => {
+    if (!isReceiptConflict(error)) throw error;
+
+    const saved = await client.receipts.get({ captureId: draft.captureId });
+    const editableFields = Object.keys(changes) as (keyof typeof changes)[];
+    if (editableFields.every((key) => changes[key] === saved[key])) return saved;
+
+    // Version 1 is the original create. Preserve edits already made to the account receipt.
+    if (saved.version !== 1) throw new ReceiptSyncConflictError();
+
+    try {
+      return await client.receipts.update({ ...changes, id: saved.id, expectedVersion: saved.version });
+    } catch (cause) {
+      if (isReceiptConflict(cause)) throw new ReceiptSyncConflictError();
+      throw cause;
+    }
   });
 
   // Keep the draft if cleanup fails. Retrying create is safe because captureId is idempotent.
