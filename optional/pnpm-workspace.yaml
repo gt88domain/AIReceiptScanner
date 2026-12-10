@@ -28,6 +28,7 @@ catalog:
 
 # Keep the optional dependency graph on the same reviewed security floor as core.
 overrides:
+  'react-native-svg@15.15.4>css-select': 7.0.0
   'glob@13.0.6': 14.0.6
   'glob@14.0.2': 14.0.6
   'minimatch@10.2.6': 11.0.11
