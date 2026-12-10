@@ -224,7 +224,7 @@ export function createExpoAuthPlugin(d1?: D1Database) {
             // A native login must not replace the browser's own existing session.
             forwardExpoCallbackCookie({
               responseHeaders: headers,
-              isTrustedOrigin: context.context.isTrustedOrigin,
+              isTrustedOrigin: (origin) => context.context.isTrustedOrigin(origin),
               setHeader: context.setHeader,
             });
             const flow = callback.searchParams.get("expoFlow");

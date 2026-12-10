@@ -32,6 +32,8 @@ const sceneDelegate = `class ReceiptSceneDelegate: UIResponder, UIWindowSceneDel
       launchOptions[.url] = context.url
       launchOptions[.sourceApplication] = context.options.sourceApplication
       launchOptions[.annotation] = context.options.annotation
+      // Expo Router reads the initial URL from Expo Linking's delegate before navigation starts.
+      forwardURL(context, to: appDelegate)
     }
     if let activity = connectionOptions.userActivities.first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb }) {
       launchOptions[.userActivityDictionary] = [
@@ -46,11 +48,15 @@ const sceneDelegate = `class ReceiptSceneDelegate: UIResponder, UIWindowSceneDel
     let application = UIApplication.shared
     guard let appDelegate = application.delegate as? AppDelegate else { return }
     for context in contexts {
-      var options: [UIApplication.OpenURLOptionsKey: Any] = [.openInPlace: context.options.openInPlace]
-      options[.sourceApplication] = context.options.sourceApplication
-      options[.annotation] = context.options.annotation
-      _ = appDelegate.application(application, open: context.url, options: options)
+      forwardURL(context, to: appDelegate)
     }
+  }
+
+  private func forwardURL(_ context: UIOpenURLContext, to appDelegate: AppDelegate) {
+    var options: [UIApplication.OpenURLOptionsKey: Any] = [.openInPlace: context.options.openInPlace]
+    options[.sourceApplication] = context.options.sourceApplication
+    options[.annotation] = context.options.annotation
+    _ = appDelegate.application(UIApplication.shared, open: context.url, options: options)
   }
 
   func scene(_ scene: UIScene, continue activity: NSUserActivity) {
