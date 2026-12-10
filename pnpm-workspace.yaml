@@ -25,7 +25,6 @@ overrides:
   seroval: 1.8.1
   sharp@0.34.5: 0.35.0
   source-map-js@1.2.1: 1.2.2
-  undici: 7.29.0
   uuid@7.0.3: 11.1.1
   esm-env: "npm:esm-env-runtime@^0.1.1"
 
