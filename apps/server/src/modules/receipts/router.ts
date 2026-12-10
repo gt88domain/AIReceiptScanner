@@ -12,12 +12,7 @@ import {
   updateReceipt,
 } from "./service";
 
-const amountMinorSchema = z
-  .number()
-  .int()
-  .safe()
-  .min(-1_000_000_000_000)
-  .max(1_000_000_000_000);
+const amountMinorSchema = z.number().int().safe().min(-1_000_000_000_000).max(1_000_000_000_000);
 const optionalAmountMinorSchema = amountMinorSchema.nullable();
 const dateSchema = z
   .string()
@@ -34,7 +29,11 @@ const dateSchema = z
 
 const merchantNameSchema = z.string().trim().min(1).max(200);
 const purchaseTimeSchema = z.string().regex(/^\d{2}:\d{2}(?::\d{2})?$/);
-const currencySchema = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/);
+const currencySchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{3}$/);
 const paymentMethodSchema = z.string().trim().max(64);
 const paymentLast4Schema = z.string().regex(/^\d{4}$/);
 const categorySchema = z.string().trim().max(64);
@@ -82,27 +81,29 @@ const createReceiptInputSchema = z.object({
   engineVersion: z.string().trim().max(128).nullable().default(null),
 });
 
-const updateReceiptInputSchema = z.object({
-  id: z.string(),
-  expectedVersion: z.number().int().min(1),
-  merchantName: merchantNameSchema.optional(),
-  purchaseDate: dateSchema.optional(),
-  purchaseTime: purchaseTimeSchema.nullable().optional(),
-  currency: currencySchema.optional(),
-  subtotalMinor: optionalAmountMinorSchema.optional(),
-  taxMinor: optionalAmountMinorSchema.optional(),
-  tipMinor: optionalAmountMinorSchema.optional(),
-  totalMinor: amountMinorSchema.optional(),
-  paymentMethod: paymentMethodSchema.nullable().optional(),
-  paymentLast4: paymentLast4Schema.nullable().optional(),
-  category: categorySchema.nullable().optional(),
-}).refine(
-  (input) =>
-    Object.entries(input).some(
-      ([key, value]) => key !== "id" && key !== "expectedVersion" && value !== undefined,
-    ),
-  { message: "At least one receipt field must be updated" },
-);
+const updateReceiptInputSchema = z
+  .object({
+    id: z.string(),
+    expectedVersion: z.number().int().min(1),
+    merchantName: merchantNameSchema.optional(),
+    purchaseDate: dateSchema.optional(),
+    purchaseTime: purchaseTimeSchema.nullable().optional(),
+    currency: currencySchema.optional(),
+    subtotalMinor: optionalAmountMinorSchema.optional(),
+    taxMinor: optionalAmountMinorSchema.optional(),
+    tipMinor: optionalAmountMinorSchema.optional(),
+    totalMinor: amountMinorSchema.optional(),
+    paymentMethod: paymentMethodSchema.nullable().optional(),
+    paymentLast4: paymentLast4Schema.nullable().optional(),
+    category: categorySchema.nullable().optional(),
+  })
+  .refine(
+    (input) =>
+      Object.entries(input).some(
+        ([key, value]) => key !== "id" && key !== "expectedVersion" && value !== undefined,
+      ),
+    { message: "At least one receipt field must be updated" },
+  );
 
 export const receiptsRouter = {
   create: protectedProcedure

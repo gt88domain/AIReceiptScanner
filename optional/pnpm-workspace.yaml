@@ -28,6 +28,7 @@ catalog:
 
 # Keep the optional dependency graph on the same reviewed security floor as core.
 overrides:
+  expo-modules-jsi: 56.0.13
   defu: 6.1.7
   next: 16.2.11
   '@xmldom/xmldom@0.8': 0.8.15

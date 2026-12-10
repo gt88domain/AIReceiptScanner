@@ -2,10 +2,7 @@ import { and, count, desc, eq } from "drizzle-orm";
 import type { Database } from "@/db";
 import { receipt, type Receipt } from "@/db/schema/receipts";
 
-export type CreateReceiptRecordInput = Omit<
-  Receipt,
-  "id" | "version" | "createdAt" | "updatedAt"
->;
+export type CreateReceiptRecordInput = Omit<Receipt, "id" | "version" | "createdAt" | "updatedAt">;
 
 export type UpdateReceiptRecordInput = Partial<
   Pick<
@@ -46,10 +43,7 @@ export async function findOwnedReceiptByCaptureId(
   return record ?? null;
 }
 
-export async function createReceiptIfAbsent(
-  db: Database,
-  input: CreateReceiptRecordInput,
-) {
+export async function createReceiptIfAbsent(db: Database, input: CreateReceiptRecordInput) {
   const now = new Date();
   const [created] = await db
     .insert(receipt)

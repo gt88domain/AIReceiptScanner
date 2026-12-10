@@ -52,6 +52,10 @@ public class ReceiptVisionModule: Module {
       }
     }
 
+    AsyncFunction("resolveDraftImageUri") { (uri: String) in
+      try ReceiptDraftImageStore.managedInput(uri: uri).absoluteString
+    }
+
     AsyncFunction("deleteDraftImage") { (uri: String, promise: Promise) in
       do {
         try ReceiptDraftImageStore.delete(uri: uri)
@@ -62,6 +66,18 @@ public class ReceiptVisionModule: Module {
           "The local draft image could not be deleted."
         )
       }
+    }
+
+    AsyncFunction("archiveLocalReceipt") { (captureId: String, metadata: String, uri: String) in
+      try ReceiptLibraryStore.archive(captureId: captureId, metadata: metadata, input: uri)
+    }
+
+    AsyncFunction("listLocalReceipts") {
+      try ReceiptLibraryStore.list()
+    }
+
+    AsyncFunction("getLocalReceipt") { (captureId: String) in
+      try ReceiptLibraryStore.get(captureId: captureId)
     }
 
     AsyncFunction("recognizeReceipt") { (uri: String, promise: Promise) in

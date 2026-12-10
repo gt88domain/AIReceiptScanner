@@ -26,7 +26,7 @@ describe("product features", () => {
       credits: expect.any(Boolean),
       storage: expect.any(Boolean),
       jobs: expect.any(Boolean),
-      mobile: false,
+      mobile: true,
       web: {
         billing: expect.any(Boolean),
         credits: expect.any(Boolean),
@@ -41,18 +41,18 @@ describe("product features", () => {
     expect(JSON.stringify(features)).not.toContain("SECRET");
   });
 
-  it("preserves the v0.4.0 direct appConfig defaults", () => {
+  it("preserves the receipt scanner's direct appConfig capabilities", () => {
     expect(resolveProductFeatures()).toEqual({
       auth: true,
       admin: true,
       jobs: true,
       tickets: false,
       storage: false,
-      mobile: false,
+      mobile: true,
       billing: true,
       credits: true,
       web: { billing: true, credits: true, creditPurchases: true },
-      native: { billing: false, credits: false, creditPurchases: false },
+      native: { billing: true, credits: true, creditPurchases: true },
     });
   });
 

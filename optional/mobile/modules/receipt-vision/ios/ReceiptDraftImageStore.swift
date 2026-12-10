@@ -1,31 +1,50 @@
 import Foundation
+import ImageIO
 import UIKit
+import UniformTypeIdentifiers
 
 enum ReceiptDraftImageStore {
   static func persist(uri: String) throws -> [String: Any] {
     let sourceURL = fileURL(from: uri)
     let data = try Data(contentsOf: sourceURL)
 
-    guard let image = UIImage(data: data) else {
+    guard let image = UIImage(data: data),
+      let source = CGImageSourceCreateWithData(data as CFData, nil),
+      let identifier = CGImageSourceGetType(source),
+      let imageType = UTType(identifier as String),
+      let fileExtension = imageType.preferredFilenameExtension
+    else {
       throw ReceiptDraftImageStoreError.invalidImage
     }
 
     let directory = try draftDirectory()
     let destination = directory
       .appendingPathComponent("draft-\(UUID().uuidString)")
-      .appendingPathExtension("jpg")
+      .appendingPathExtension(fileExtension)
 
-    guard let jpeg = image.jpegData(compressionQuality: 0.92) else {
-      throw ReceiptDraftImageStoreError.imageEncodingFailed
-    }
-
-    try jpeg.write(to: destination, options: [.atomic, .completeFileProtection])
+    try data.write(to: destination, options: [.atomic, .completeFileProtection])
 
     return [
       "uri": destination.absoluteString,
       "width": Int(image.size.width * image.scale),
       "height": Int(image.size.height * image.scale),
     ]
+  }
+
+  static func managedInput(uri: String) throws -> URL {
+    let file = fileURL(from: uri).standardizedFileURL
+    let directory = try draftDirectory().standardizedFileURL
+    let previousDirectory = file.deletingLastPathComponent()
+    guard previousDirectory.pathComponents.suffix(3).elementsEqual([
+      "Library", "Application Support", "receipt-drafts",
+    ]), file.lastPathComponent.hasPrefix("draft-"), !file.pathExtension.isEmpty else {
+      throw ReceiptDraftImageStoreError.invalidImage
+    }
+    let current = directory.appendingPathComponent(file.lastPathComponent)
+    guard FileManager.default.fileExists(atPath: current.path) else {
+      throw ReceiptDraftImageStoreError.invalidImage
+    }
+    return current
   }
 
   static func delete(uri: String) throws {
@@ -73,5 +92,4 @@ enum ReceiptDraftImageStore {
 
 enum ReceiptDraftImageStoreError: Error {
   case invalidImage
-  case imageEncodingFailed
 }

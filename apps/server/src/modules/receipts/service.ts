@@ -47,10 +47,7 @@ function matchesCreateInput(record: Receipt, input: CreateReceiptRecordInput) {
   return IDEMPOTENT_CREATE_FIELDS.every((key) => record[key] === input[key]);
 }
 
-export async function createReceipt(
-  db: Database,
-  input: CreateReceiptRecordInput,
-) {
+export async function createReceipt(db: Database, input: CreateReceiptRecordInput) {
   const result = await createReceiptIfAbsent(db, input);
   if (!result) throw new Error("Receipt persistence failed");
   if (!result.created && !matchesCreateInput(result.record, input)) {

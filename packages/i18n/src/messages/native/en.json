@@ -431,6 +431,28 @@
     "sourceCamera": "Camera scan",
     "sourceLibrary": "Imported photo"
   },
+  "receiptLibrary": {
+    "title": "Library",
+    "open": "Open Library",
+    "empty": "No receipts saved on this iPhone yet.",
+    "back": "Back to Library",
+    "retry": "Try again",
+    "readError": "Saved receipts could not be read.",
+    "saveError": "We couldn’t finish saving on this iPhone. Check Library before trying again.",
+    "reviewIntroduction": "Check the receipt before saving it on this iPhone. You can also choose to sync it to an account.",
+    "saveOnDevice": "Save on iPhone",
+    "syncToAccount": "Sync to account",
+    "keepOriginalTitle": "Keep the original image?",
+    "keepOriginalDescription": "Keep one copy of the receipt image with its details in your Library on this iPhone.",
+    "notNow": "Not now",
+    "keepOriginalAndSave": "Keep original and save",
+    "savedOnDevice": "Saved on this iPhone",
+    "viewOriginal": "View original",
+    "hideOriginal": "Hide original",
+    "originalImage": "Saved receipt image",
+    "originalUnavailable": "The saved receipt image is unavailable.",
+    "noTotal": "No total recorded"
+  },
   "receiptVerify": {
     "title": "Verify receipt",
     "description": "Check the important fields before this receipt is synced. Your edits are kept on this iPhone as a recoverable draft.",
