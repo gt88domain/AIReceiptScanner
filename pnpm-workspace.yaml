@@ -10,6 +10,7 @@ publicHoistPattern:
   - "@tanstack/*"
 
 overrides:
+  'commitizen@4.3.2>glob': 14.0.6
   defu: 6.1.7
   brace-expansion@1: 1.1.21
   brace-expansion@5.0.6: 5.0.12
@@ -79,3 +80,6 @@ minimumReleaseAgeExclude:
   - expo-splash-screen@56.0.14
   - expo-updates@56.0.23
   - expo-web-browser@56.0.6
+
+patchedDependencies:
+  commitizen@4.3.2: patches/commitizen@4.3.2.patch

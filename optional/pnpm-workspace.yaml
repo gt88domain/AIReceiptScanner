@@ -28,6 +28,9 @@ catalog:
 
 # Keep the optional dependency graph on the same reviewed security floor as core.
 overrides:
+  'glob@13.0.6': 14.0.6
+  'glob@14.0.2': 14.0.6
+  'minimatch@10.2.6': 11.0.11
   vite: 8.2.4
   expo-modules-jsi: 56.0.13
   '@expo/metro@56.0.0': 56.0.2
