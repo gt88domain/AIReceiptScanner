@@ -59,3 +59,5 @@ export default function SignUpVerifyEmail({
     </Html>
   );
 }
+
+SignUpVerifyEmail.PreviewProps = PreviewProps;

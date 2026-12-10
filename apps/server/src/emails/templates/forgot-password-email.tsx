@@ -59,3 +59,5 @@ export default function ForgotPasswordEmail({
     </Html>
   );
 }
+
+ForgotPasswordEmail.PreviewProps = PreviewProps;
