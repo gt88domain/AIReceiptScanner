@@ -59,6 +59,10 @@ overrides:
   jose: 6.2.4
   js-yaml: 4.3.2
   shell-quote@1.10.0: 1.11.0
+  compression@1.8.1: 1.8.2
+  terser@5.49.0: 5.51.3
+  ws@7.5.13: 7.5.14
+  ws@8.21.1: 8.23.0
 
 minimumReleaseAgeExclude:
   - '@expo/cli@56.1.21'
