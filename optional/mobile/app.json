@@ -56,7 +56,8 @@
       "expo-localization",
       "expo-secure-store",
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      "./plugins/with-ios-scene-lifecycle.cjs"
     ],
     "experiments": {
       "typedRoutes": true,

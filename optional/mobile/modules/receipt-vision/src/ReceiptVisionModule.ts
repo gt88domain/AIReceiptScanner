@@ -10,7 +10,11 @@ declare class ReceiptVisionNativeModule extends NativeModule<ReceiptVisionModule
   isDocumentScannerSupported(): boolean;
   scanDocument(): Promise<ReceiptScanResult>;
   persistDraftImage(uri: string): Promise<ReceiptDraftImageResult>;
+  resolveDraftImageUri(uri: string): Promise<string>;
   deleteDraftImage(uri: string): Promise<void>;
+  archiveLocalReceipt(captureId: string, metadata: string, uri: string): Promise<void>;
+  listLocalReceipts(): Promise<string[]>;
+  getLocalReceipt(captureId: string): Promise<{ metadata: string; originalUri?: string } | null>;
   recognizeReceipt(uri: string): Promise<LocalReceiptOcrResult>;
 }
 
@@ -45,8 +49,28 @@ export function persistDraftImage(uri: string) {
   return requireReceiptVision().persistDraftImage(uri);
 }
 
+export async function resolveDraftImageUri(uri: string): Promise<string> {
+  try {
+    return (await nativeModule?.resolveDraftImageUri(uri)) ?? uri;
+  } catch {
+    return uri;
+  }
+}
+
 export function deleteDraftImage(uri: string) {
   return requireReceiptVision().deleteDraftImage(uri);
+}
+
+export function archiveLocalReceipt(captureId: string, metadata: string, uri: string) {
+  return requireReceiptVision().archiveLocalReceipt(captureId, metadata, uri);
+}
+
+export function listLocalReceiptMetadata() {
+  return requireReceiptVision().listLocalReceipts();
+}
+
+export function getLocalReceipt(captureId: string) {
+  return requireReceiptVision().getLocalReceipt(captureId);
 }
 
 export function recognizeReceipt(uri: string) {

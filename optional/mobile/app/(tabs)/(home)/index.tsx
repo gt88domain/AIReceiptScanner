@@ -85,6 +85,10 @@ export default function HomeScreen() {
           </Button>
         </View>
 
+        <Button variant="secondary" onPress={() => router.push("/(tabs)/(home)/library")}>
+          <Button.Label>{t("receiptLibrary.open")}</Button.Label>
+        </Button>
+
         <View className="rounded-3xl border border-border bg-surface p-5">
           <View className="size-11 items-center justify-center rounded-2xl bg-accent/10">
             <MaterialIcons name="stars" size={24} color={accentColor} />

@@ -116,14 +116,9 @@ export default function ReceiptScanScreen() {
         quality: 1,
       });
 
-      if (picked.status === "cancelled") {
-        setState("idle");
-        return;
-      }
-
-      if (picked.status === "permission-denied") {
-        setState("error");
-        setError(t("receiptScan.permissionDenied"));
+      if (picked.status !== "success") {
+        setState(picked.status === "cancelled" ? "idle" : "error");
+        if (picked.status === "permission-denied") setError(t("receiptScan.permissionDenied"));
         return;
       }
 

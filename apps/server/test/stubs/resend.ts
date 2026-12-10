@@ -1,9 +1,11 @@
 export class Resend {
   static contactsByEmail = new Map<string, { unsubscribed: boolean }>();
+  static sentEmailHtml = new Map<string, string>();
   static updates = 0;
 
   static reset() {
     Resend.contactsByEmail.clear();
+    Resend.sentEmailHtml.clear();
     Resend.updates = 0;
   }
 
@@ -60,6 +62,13 @@ export class Resend {
   };
 
   readonly emails = {
-    send: async () => ({ error: null }),
+    send: async ({ to, html }: { to: string | string[]; html?: string }) => {
+      if (html) {
+        for (const recipient of Array.isArray(to) ? to : [to]) {
+          Resend.sentEmailHtml.set(recipient, html);
+        }
+      }
+      return { error: null };
+    },
   };
 }

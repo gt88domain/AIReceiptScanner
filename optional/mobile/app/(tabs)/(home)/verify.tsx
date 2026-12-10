@@ -11,12 +11,19 @@ import {
   saveReceiptDraft,
 } from "@/features/receipts/draft-storage";
 import { normalizeDecimalAmount, validateReceiptFieldsForVerification } from "@/features/receipts/parser/receipt-parser";
+import { hasConfirmedOriginalRetention, saveReceiptOnDevice } from "@/features/receipts/local-library";
 import type {
   ReceiptDraft,
   ReceiptFieldName,
   ReceiptFields,
 } from "@/features/receipts/types";
 import { deleteDraftImage } from "@/modules/receipt-vision";
+import {
+  ReceiptSyncConflictError,
+  syncVerifiedReceiptDraft,
+  UnsupportedReceiptCurrencyError,
+} from "@/features/receipts/receipt-sync";
+import { useAuth } from "@/providers/auth-provider";
 
 const FIELD_ORDER: Array<{
   field: ReceiptFieldName;
@@ -38,6 +45,7 @@ const FIELD_ORDER: Array<{
 export default function ReceiptVerifyScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [draft, setDraft] = useState<ReceiptDraft | null>(null);
   const [fields, setFields] = useState<ReceiptFields | null>(null);
   const [editedFields, setEditedFields] = useState<ReceiptFieldName[]>([]);
@@ -46,6 +54,7 @@ export default function ReceiptVerifyScreen() {
   const [error, setError] = useState<string | null>(null);
   const draftRef = useRef<ReceiptDraft | null>(null);
   const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const archivePending = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -96,7 +105,7 @@ export default function ReceiptVerifyScreen() {
   }
 
   function handleChange(field: ReceiptFieldName, value: string) {
-    if (!fields) return;
+    if (!fields || archivePending.current) return;
 
     const normalizedInput =
       field === "currency"
@@ -118,7 +127,7 @@ export default function ReceiptVerifyScreen() {
 
   async function handleConfirm() {
     const current = draftRef.current;
-    if (!current || !fields) return;
+    if (!current || !fields || archivePending.current) return;
 
     const validationWarnings = validateReceiptFieldsForVerification(fields);
     if (validationWarnings.length > 0) {
@@ -151,7 +160,24 @@ export default function ReceiptVerifyScreen() {
       draftRef.current = verified;
       setDraft(verified);
       setFields(normalizedFields);
-      router.replace("/(tabs)/(home)");
+
+      if (!user) {
+        router.replace("/(auth)/sign-in");
+        return;
+      }
+
+      try {
+        await syncVerifiedReceiptDraft(verified);
+        router.replace("/(tabs)/(home)");
+      } catch (cause) {
+        if (cause instanceof UnsupportedReceiptCurrencyError) {
+          setError(t("receiptVerify.unsupportedCurrency"));
+        } else if (cause instanceof ReceiptSyncConflictError) {
+          setError(t("receiptVerify.syncConflict"));
+        } else {
+          setError(t("receiptVerify.syncError"));
+        }
+      }
     } catch {
       setError(t("receiptVerify.draftSaveError"));
     } finally {
@@ -159,9 +185,47 @@ export default function ReceiptVerifyScreen() {
     }
   }
 
+  function endLocalSave() {
+    archivePending.current = false;
+    setSaving(false);
+  }
+
+  async function saveLocal(current: ReceiptDraft, currentFields: ReceiptFields) {
+    setSaving(true);
+    setError(null);
+    try {
+      await saveQueueRef.current;
+      await saveReceiptOnDevice(current, currentFields);
+      router.dismissTo("/(tabs)/(home)/library");
+    } catch {
+      setError(t("receiptLibrary.saveError"));
+    } finally {
+      endLocalSave();
+    }
+  }
+
+  async function handleSaveOnDevice() {
+    const current = draftRef.current;
+    if (!current || !fields || archivePending.current) return;
+    archivePending.current = true;
+    try {
+      if (await hasConfirmedOriginalRetention()) {
+        await saveLocal(current, fields);
+        return;
+      }
+      Alert.alert(t("receiptLibrary.keepOriginalTitle"), t("receiptLibrary.keepOriginalDescription"), [
+        { text: t("receiptLibrary.notNow"), style: "cancel", onPress: endLocalSave },
+        { text: t("receiptLibrary.keepOriginalAndSave"), onPress: () => void saveLocal(current, fields) },
+      ]);
+    } catch {
+      setError(t("receiptLibrary.saveError"));
+      endLocalSave();
+    }
+  }
+
   function handleDiscard() {
     const current = draftRef.current;
-    if (!current) return;
+    if (!current || archivePending.current) return;
 
     Alert.alert(t("receiptVerify.discardTitle"), t("receiptVerify.discardDescription"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -228,7 +292,7 @@ export default function ReceiptVerifyScreen() {
           <Text className="text-xs font-semibold text-muted">{draft.parse.quality}</Text>
         </View>
         <Text className="mt-2 text-sm leading-5 text-muted">
-          {t("receiptVerify.description")}
+          {t("receiptLibrary.reviewIntroduction")}
         </Text>
       </View>
 
@@ -252,6 +316,7 @@ export default function ReceiptVerifyScreen() {
               <View className="min-h-12 justify-center rounded-lg border border-field-border bg-field px-4">
                 <TextInput
                   value={fields[field]}
+                  editable={!saving}
                   onChangeText={(value) => handleChange(field, value)}
                   keyboardType={keyboardType}
                   autoCapitalize={autoCapitalize}
@@ -269,10 +334,13 @@ export default function ReceiptVerifyScreen() {
       {error ? <Text className="mt-5 text-sm text-danger">{error}</Text> : null}
 
       <View className="mt-8 gap-3">
-        <Button isDisabled={saving} onPress={handleConfirm}>
+        <Button isDisabled={saving} onPress={handleSaveOnDevice}>
           <Button.Label className="font-bold">
-            {saving ? t("common.loading") : t("receiptVerify.confirmDraft")}
+            {saving ? t("common.loading") : t("receiptLibrary.saveOnDevice")}
           </Button.Label>
+        </Button>
+        <Button variant="secondary" isDisabled={saving} onPress={handleConfirm}>
+          <Button.Label>{t("receiptLibrary.syncToAccount")}</Button.Label>
         </Button>
         <Button variant="secondary" isDisabled={saving} onPress={handleDiscard}>
           <Button.Label>{t("receiptVerify.discardAction")}</Button.Label>

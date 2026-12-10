@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { LocalReceiptOcrResult } from "@/modules/receipt-vision";
+import { resolveDraftImageUri, type LocalReceiptOcrResult } from "@/modules/receipt-vision";
 import type {
   ReceiptDraft,
   ReceiptFieldName,
@@ -82,7 +82,7 @@ export async function loadReceiptDraft(): Promise<ReceiptDraft | null> {
     if (parsed.version !== 1 || !parsed.captureId || !parsed.fields || !parsed.imageUri) {
       return null;
     }
-    return parsed as ReceiptDraft;
+    return { ...parsed, imageUri: await resolveDraftImageUri(parsed.imageUri) } as ReceiptDraft;
   } catch {
     return null;
   }

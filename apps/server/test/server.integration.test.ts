@@ -4,6 +4,7 @@ import { publicRuntimeConfig } from "@repo/app-config";
 import type { AppRouterClient } from "@/routers";
 import { describe, expect, it } from "vitest";
 import templateVersion from "../../../template-version.json";
+import { Resend } from "./stubs/resend";
 
 const client = createApiClient<AppRouterClient>({
   baseUrl: "https://server.test",
@@ -65,6 +66,40 @@ describe("server Worker", () => {
     });
 
     expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
+  it("verifies a native email through a trusted cookie-free callback", async () => {
+    const email = "verify-native@example.test";
+    const callback = "aireceiptscanner://callback?flow=verify-email";
+    const response = await exports.default.fetch("https://server.test/api/auth/sign-up/email", {
+      body: JSON.stringify({
+        email,
+        name: "Native verification",
+        password: "test-password-123",
+        callbackURL: callback,
+      }),
+      headers: { "CF-Connecting-IP": "198.51.100.52", "Content-Type": "application/json" },
+      method: "POST",
+    });
+    expect(response.status).toBe(200);
+
+    const html = Resend.sentEmailHtml.get(email) ?? "";
+    const verifyURL = Array.from(html.matchAll(/href="([^"]+)"/g), ([, url]) =>
+      url.replaceAll("&amp;", "&"),
+    ).find((url) => URL.canParse(url) && new URL(url).pathname === "/api/auth/verify-email");
+    if (!verifyURL) throw new Error("No verification link was sent");
+
+    const verification = await exports.default.fetch(verifyURL, {
+      headers: { "CF-Connecting-IP": "198.51.100.52" },
+      redirect: "manual",
+    });
+    expect(verification.status).toBe(302);
+    expect(verification.headers.get("Location")).toBe(callback);
+    expect(verification.headers.getSetCookie()).toEqual([]);
+    const row = await env.DB.prepare("SELECT email_verified FROM user WHERE email = ?")
+      .bind(email)
+      .first<{ email_verified: number }>();
+    expect(row?.email_verified).toBe(1);
   });
 
   it("rejects unauthenticated access to protected procedures", async () => {

@@ -32,7 +32,7 @@ export async function uploadNativeStorageFile(
   file: NativeUploadFile,
   purpose: StorageUploadPurpose,
 ): Promise<StorageUploadResponse> {
-  const headers = createNativeRequestHeaders();
+  const headers = await createNativeRequestHeaders();
 
   headers.set("accept", "application/json");
 

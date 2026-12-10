@@ -4,7 +4,7 @@ import * as z from "zod";
 
 // Keep this synchronized with the exact Better Auth versions asserted by
 // scripts/check-expo-auth-compatibility.mjs.
-export const EXPO_AUTH_PLUGIN_COMPAT_VERSION = "1.6.26";
+export const EXPO_AUTH_PLUGIN_COMPAT_VERSION = "1.7.29";
 
 export function forwardExpoCallbackCookie(context: {
   responseHeaders?: Headers;
@@ -224,7 +224,7 @@ export function createExpoAuthPlugin(d1?: D1Database) {
             // A native login must not replace the browser's own existing session.
             forwardExpoCallbackCookie({
               responseHeaders: headers,
-              isTrustedOrigin: context.context.isTrustedOrigin,
+              isTrustedOrigin: (origin) => context.context.isTrustedOrigin(origin),
               setHeader: context.setHeader,
             });
             const flow = callback.searchParams.get("expoFlow");
@@ -232,7 +232,9 @@ export function createExpoAuthPlugin(d1?: D1Database) {
             const record = await consume(`expo:flow:${flow}`);
             if (!record) throw new APIError("BAD_REQUEST", { message: "Native handoff expired" });
             const { nonce, state } = JSON.parse(record.value) as { nonce: string; state: string };
-            const returnedState = new URL(context.context.request.url).searchParams.get("state");
+            const returnedState = context.request
+              ? new URL(context.request.url).searchParams.get("state")
+              : null;
             if (!returnedState || returnedState !== state) {
               throw new APIError("BAD_REQUEST", { message: "Native handoff state mismatch" });
             }

@@ -9,9 +9,9 @@ if (!baseUrl) {
   throw new Error("EXPO_PUBLIC_SERVER_API_URL is required");
 }
 
-export function createNativeRequestHeaders() {
+export async function createNativeRequestHeaders() {
   const headers = new Headers();
-  const cookie = authClient.getCookie();
+  const cookie = await authClient.getCookie();
 
   headers.set("accept-language", getCurrentLocale());
 
@@ -24,7 +24,7 @@ export function createNativeRequestHeaders() {
 
 export const client = createApiClient<AppRouterClient>({
   baseUrl,
-  getHeaders: () => createNativeRequestHeaders(),
+  getHeaders: createNativeRequestHeaders,
 });
 
 export const queryClient = createQueryClient();
